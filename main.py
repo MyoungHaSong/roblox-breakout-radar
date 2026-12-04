@@ -35,5 +35,5 @@ for name in os.listdir('/input'):
             top.append((f[8] - s / 10, g['id']))
     top.sort()
     c = sum(s < 3.76 for s, _ in top)
-    k = d > -.104 and (d < -.01 and min(3, max(2, c)) or d > .103 and 10 or min(10, max(4, c)))
+    k = d > -.104 and (d < -.01 and min(3, max(2, c)) or d > .103 and 10 or min(6, max(4, c)))
     json.dump([i for _, i in top[:k]], open('/output/' + name[:-3] + '.out', 'w'))
