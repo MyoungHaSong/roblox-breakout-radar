@@ -1,5 +1,5 @@
 import json, os
-from math import log
+from math import log, log1p
 from statistics import *
 
 M, S = json.load(open(__file__[:-7] + 'model.json'))
@@ -16,7 +16,7 @@ def w(T):
 
 for name in os.listdir('/input'):
     games = json.load(open('/input/' + name, 'rb'))['games']
-    d = median([log((sum(g['daily_visits'][7:]) + 1) / (sum(g['daily_visits'][:7]) + 1))
+    d = median([log1p(sum(g['daily_visits'][7:])) - log1p(sum(g['daily_visits'][:7]))
                 for g in games if g['days_since_release'] > 60] or [0])
     top = []
     for g in games:
@@ -24,12 +24,12 @@ for name in os.listdir('/input'):
         if v < 25000:
             n = min(14, g['days_since_release'])
             a = g['daily_visits'][-n:]
-            l = [log(x + 1) for x in a]
+            l = [*map(log1p, a)]
             s = lambda y: n > 2 and linear_regression(range(len(y)), y)[0]
-            c = log(mean(a[-3:]) + 1)
-            e = log(mean(a[-7:]) + 1)
+            c = log1p(mean(a[-3:]))
+            e = log1p(mean(a[-7:]))
             f = [c, e, s(l[-4:]), s(l[-7:]), s(l), g['favorites'] / (v or 1), g['avg_session_min'],
-                 log((max(a) + 1) / (median_high(a) + 1)), log(1e5 - v) - c, l[-1] - c, c - e, log(v + 1) - c]
+                 log1p(max(a)) - log1p(median_high(a)), log(1e5 - v) - c, l[-1] - c, c - e, log1p(v) - c]
             top.append(((f[8] * 10 - w(M) - 32.65) / w(S), g['id']))
     top.sort()
     c = sum(s < .0625 for s, _ in top)
