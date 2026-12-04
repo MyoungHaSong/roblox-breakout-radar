@@ -1,7 +1,7 @@
 import json, os
 from math import log
 
-M = json.load(open(__file__[:-7] + 'model.json'))
+M, S = json.load(open(__file__[:-7] + 'model.json'))
 
 
 def slope(y):
@@ -9,6 +9,15 @@ def slope(y):
     m = (n - 1) / 2
     a = sum(y) / n
     return n > 2 and sum((i - m) * (v - a) for i, v in enumerate(y)) / sum((i - m) ** 2 for i in range(n))
+
+
+def w(T):
+    s = 0
+    for t in T:
+        while type(t) == list:
+            t = t[2 + (f[t[0]] >= t[1])]
+        s += t
+    return s
 
 
 for name in os.listdir('/input'):
@@ -27,13 +36,8 @@ for name in os.listdir('/input'):
             e = log(sum(a[-7:]) / len(a[-7:]) + 1)
             f = [c, e, slope(l[-4:]), slope(l[-7:]), slope(l), g['favorites'] / (v or 1), g['avg_session_min'],
                  log((max(a) + 1) / (sorted(a)[n // 2] + 1)), log(1e5 - v) - c, l[-1] - c, c - e, log(v + 1) - c]
-            s = 0
-            for t in M:
-                while type(t) == list:
-                    t = t[2 + (f[t[0]] >= t[1])]
-                s += t
-            top.append((f[8] - s / 10, g['id']))
+            top.append(((f[8] * 10 - w(M) - 32.65) / w(S), g['id']))
     top.sort()
-    c = sum(s < 3.76 for s, _ in top)
-    k = d > -.104 and (d < -.01 and min(3, max(2, c)) or d > .103 and 10 or min(6, max(4, c)))
+    c = sum(s < .0625 for s, _ in top)
+    k = d > -.104 and (d < -.01 and min(3, max(2, c)) or d > .103 and 10 or 6)
     json.dump([i for _, i in top[:k]], open('/output/' + name[:-3] + '.out', 'w'))
