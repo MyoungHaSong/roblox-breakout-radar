@@ -33,8 +33,8 @@ for name in os.listdir('/input'):
             e = log(sum(a[-7:]) / len(a[-7:]) + 1)
             f = [c, e, slope(l[-4:]), slope(l[-7:]), slope(l), g['favorites'] / (v or 1), g['avg_session_min'],
                  log((max(a) + 1) / (sorted(a)[n // 2] + 1)), log(1e5 - v) - c, l[-1] - c, c - e, log(v + 1) - c]
-            top.append((f[8] - M['b'] - sum(tree(t, f) for t in M['t']), g['id']))
+            top.append((f[8] - sum(tree(t, f) for t in M) / 10, g['id']))
     top.sort()
-    c = sum(s < .5 for s, _ in top)
+    c = sum(s < 3.76 for s, _ in top)
     k = d > -.104 and (d < -.01 and min(3, max(2, c)) or d > .103 and 10 or min(10, max(4, c)))
     json.dump([i for _, i in top[:k]], open('/output/' + name[:-3] + '.out', 'w'))
