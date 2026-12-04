@@ -18,7 +18,7 @@ def tree(t, f):
 
 
 for name in os.listdir('/input'):
-    games = json.load(open('/input/' + name))['games']
+    games = json.load(open('/input/' + name, 'rb'))['games']
     r = sorted(log((sum(g['daily_visits'][7:]) + 1) / (sum(g['daily_visits'][:7]) + 1))
                for g in games if g['days_since_release'] > 60)
     d = r and (r[len(r) // 2] + r[~len(r) // 2]) / 2 or 0
