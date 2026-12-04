@@ -32,6 +32,6 @@ for name in os.listdir('/input'):
                  log1p(max(a)) - log1p(median_high(a)), log(1e5 - v) - c, l[-1] - c, c - e, log1p(v) - c]
             top.append(((f[8] * 10 - w(M) - 32.65) / w(S), g['id']))
     top.sort()
-    c = sum(s < .0625 for s, _ in top)
+    c = sum(s < .075 for s, _ in top)
     k = d > -.104 and (d < -.01 and min(3, max(2, c)) or d > .103 and 10 or 6)
     json.dump([i for _, i in top[:k]], open('/output/' + name[:-3] + '.out', 'w'))
