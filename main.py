@@ -1,6 +1,6 @@
 import json, math, os
 
-D_NONE, D_VIRAL = -0.115, 0.1
+D_NONE, M_SURE = -0.115, -0.5
 
 
 def slope(ys):
@@ -52,7 +52,6 @@ def main():
         snap = json.load(open(os.path.join('/input', name), encoding='utf-8'))
         games = snap['games']
         d = drift(games)
-        k = 0 if d < D_NONE else 3 if d < D_VIRAL else 10
         scored = []
         for g in games:
             if g['visits'] >= 25000:
@@ -61,6 +60,7 @@ def main():
             s = model['b'] + sum(tree(t, f) for t in model['t']) - f[13]
             scored.append((-s, g['id']))
         scored.sort()
+        k = 0 if d < D_NONE else min(10, max(2, sum(s < -M_SURE for s, _ in scored)))
         with open(os.path.join('/output', name[:-3] + '.out'), 'w') as o:
             json.dump([i for _, i in scored[:k]], o)
 
