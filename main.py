@@ -20,7 +20,7 @@ def tree(t, f):
 for name in os.listdir('/input'):
     games = json.load(open('/input/' + name))['games']
     r = sorted(log((sum(g['daily_visits'][7:]) + 1) / (sum(g['daily_visits'][:7]) + 1))
-               for g in games if g['visits'] >= 25000 and g['days_since_release'] > 60)
+               for g in games if g['days_since_release'] > 60)
     d = r and (r[len(r) // 2] + r[~len(r) // 2]) / 2 or 0
     top = []
     for g in games:
@@ -36,5 +36,5 @@ for name in os.listdir('/input'):
             top.append((f[8] - M['b'] - sum(tree(t, f) for t in M['t']), g['id']))
     top.sort()
     c = sum(s < .5 for s, _ in top)
-    k = d > -.115 and (d < -.012 and min(3, max(2, c)) or d > .1 and 10 or min(10, max(4, c)))
+    k = d > -.104 and (d < -.01 and min(3, max(2, c)) or d > .103 and 10 or min(10, max(4, c)))
     json.dump([i for _, i in top[:k]], open('/output/' + name[:-3] + '.out', 'w'))
