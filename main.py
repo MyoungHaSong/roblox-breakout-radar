@@ -1,6 +1,6 @@
 import json, math, os
 
-D_NONE, M_SURE = -0.115, -0.5
+D_NONE, D_QUIET, D_VIRAL, M_SURE = -0.115, -0.012, 0.1, -0.5
 
 
 def slope(ys):
@@ -60,7 +60,10 @@ def main():
             s = model['b'] + sum(tree(t, f) for t in model['t']) - f[12]
             scored.append((-s, g['id']))
         scored.sort()
-        k = 0 if d < D_NONE else min(10, max(2, sum(s < -M_SURE for s, _ in scored)))
+        # platform drift tells the kind of week: falling hard = nothing breaks out, falling = quiet (2-4 breakouts),
+        # flat = normal (4-8), rising = viral (11-18); within a kind, list the games the model is fairly sure of
+        c = sum(s < -M_SURE for s, _ in scored)
+        k = 0 if d < D_NONE else min(3, max(2, c)) if d < D_QUIET else 10 if d > D_VIRAL else min(10, max(4, c))
         with open(os.path.join('/output', name[:-3] + '.out'), 'w') as o:
             json.dump([i for _, i in scored[:k]], o)
 
