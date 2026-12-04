@@ -12,7 +12,7 @@ def slope(ys):
     return sum((i - xm) * (y - ym) for i, y in enumerate(ys)) / sum((i - xm) ** 2 for i in range(n))
 
 
-def feats(g, d):
+def feats(g):
     dv = g['daily_visits']
     age = g['days_since_release']
     n = min(len(dv), age)
@@ -23,7 +23,7 @@ def feats(g, d):
     mx = max(a)
     md = sorted(a)[n // 2]
     return [l[-1], l3, l7, slope(l[-4:]), slope(l[-7:]), slope(l), n, math.log(age),
-            g['favorites'] / max(1, g['visits']), g['avg_session_min'], d, math.log((mx + 1) / (md + 1)),
+            g['favorites'] / max(1, g['visits']), g['avg_session_min'], math.log((mx + 1) / (md + 1)),
             n - 1 - a.index(mx), math.log(100000 - g['visits']) - l3, l[-1] - l3, l3 - l7,
             math.log(g['visits'] + 1) - l3]
 
@@ -56,8 +56,8 @@ def main():
         for g in games:
             if g['visits'] >= 25000:
                 continue
-            f = feats(g, d)
-            s = model['b'] + sum(tree(t, f) for t in model['t']) - f[13]
+            f = feats(g)
+            s = model['b'] + sum(tree(t, f) for t in model['t']) - f[12]
             scored.append((-s, g['id']))
         scored.sort()
         k = 0 if d < D_NONE else min(10, max(2, sum(s < -M_SURE for s, _ in scored)))
