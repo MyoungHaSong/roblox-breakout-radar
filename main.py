@@ -8,7 +8,7 @@ how the whole site moved this week (the "quiet-week cut").
 import json
 import os
 from math import log, log1p
-from statistics import linear_regression, mean, median, median_high
+from statistics import *
 
 # Boosted regression trees (depth <= 3). A node is [feature, threshold, left, right];
 # go right when features[feature] >= threshold. A leaf is a plain number.
@@ -23,37 +23,6 @@ WINDOW = 14          # days of history used per game
 # Tree walk: recurse into child 2 (left) or 3 (right) of a node on the global features f until a
 # leaf; t*0==[] is true only for lists.
 h=lambda t:h(t[2+(f[t[0]]>=t[1])])if t*0==[]else t
-
-
-def slope(values, n):
-    """Least-squares slope per day; 0 when the game has too little history."""
-    if n <= 2:
-        return 0
-    return linear_regression(range(len(values)), values)[0]
-
-
-def game_features(game):
-    """The 12 model features of one game (indices used by the trees)."""
-    visits = game['visits']
-    n = min(WINDOW, game['days_since_release'])
-    recent = game['daily_visits'][-n:]
-    logs = [log1p(x) for x in recent]
-    current = log1p(mean(recent[-3:]))  # level of the last 3 days
-    week = log1p(mean(recent[-7:]))     # level of the last 7 days
-    return [
-        current,                                        # 0
-        week,                                           # 1
-        slope(logs[-4:], n),                            # 2 short trend
-        slope(logs[-7:], n),                            # 3 week trend
-        slope(logs, n),                                 # 4 two-week trend
-        game['favorites'] / (visits or 1),              # 5 favorite rate
-        game['avg_session_min'],                        # 6
-        log1p(max(recent)) - log1p(median_high(recent)),  # 7 spikiness
-        log(1e5 - visits) - current,                    # 8 log headroom to 100k
-        logs[-1] - current,                             # 9 last day vs level
-        current - week,                                 # 10 acceleration
-        log1p(visits) - current,                        # 11 age in days of current level
-    ]
 
 
 def site_drift(games):
@@ -79,8 +48,16 @@ for name in os.listdir('/input'):
     games = json.load(open('/input/' + name, 'rb'))['games']
     scored = []
     for game in games:
-        if game['visits'] < SMALL_GAME:
-            f = game_features(game)
+        v = game['visits']
+        if v < SMALL_GAME:
+            # last n <= 14 days a, their logs l; s = least-squares slope (False = 0 with <= 2 days)
+            n = min(WINDOW, game['days_since_release']); a = game['daily_visits'][-n:]; l = [*map(log1p, a)]
+            s = lambda y: n > 2 and linear_regression(range(len(y)), y)[0]
+            c = log1p(mean(a[-3:])); e = log1p(mean(a[-7:]))  # 3-day and 7-day levels
+            # features 0 levels, 2-4 trends, 5 favorite rate, 6 session, 7 spikiness,
+            # 8 log headroom to 100k, 9 last day, 10 acceleration, 11 log days at current level
+            f = [c, e, s(l[-4:]), s(l[-7:]), s(l), game['favorites'] / (v or 1), game['avg_session_min'],
+                 log1p(max(a)) - log1p(median_high(a)), log(1e5 - v) - c, l[-1] - c, c - e, log1p(v) - c]
             # sort key = -z, so the most likely breakout comes first
             scored += ((f[8] * 10 - sum(map(h, M)) - OFFSET) / sum(map(h, S)), game['id']),
     scored.sort()
