@@ -20,12 +20,9 @@ OFFSET = 32.65       # z = (10 * headroom - mean - OFFSET) / spread
 WINDOW = 14          # days of history used per game
 
 
-def walk(tree, features):
-    """Follow one tree down to its leaf value."""
-    while isinstance(tree, list):
-        feature, threshold, left, right = tree
-        tree = right if features[feature] >= threshold else left
-    return tree
+# Tree walk: recurse into child 2 (left) or 3 (right) of a node on the global features f until a
+# leaf; t*0==[] is true only for lists.
+h=lambda t:h(t[2+(f[t[0]]>=t[1])])if t*0==[]else t
 
 
 def slope(values, n):
@@ -78,21 +75,13 @@ def pick_count(drift, scored):
     return 6
 
 
-def rank_week(games):
+for name in os.listdir('/input'):
+    games = json.load(open('/input/' + name, 'rb'))['games']
     scored = []
     for game in games:
         if game['visits'] < SMALL_GAME:
             f = game_features(game)
-            gap = sum(walk(t, f) for t in M)
-            spread = sum(walk(t, f) for t in S)
             # sort key = -z, so the most likely breakout comes first
-            scored.append(((f[8] * 10 - gap - OFFSET) / spread, game['id']))
+            scored += ((f[8] * 10 - sum(map(h, M)) - OFFSET) / sum(map(h, S)), game['id']),
     scored.sort()
-    return [game_id for _, game_id in scored[:pick_count(site_drift(games), scored)]]
-
-
-for name in os.listdir('/input'):
-    with open('/input/' + name, 'rb') as fh:
-        games = json.load(fh)['games']
-    with open('/output/' + name[:-2] + 'out', 'w') as fh:
-        json.dump(rank_week(games), fh)
+    json.dump([i for _, i in scored[:pick_count(site_drift(games), scored)]], open('/output/' + name[:-2] + 'out', 'w'))
