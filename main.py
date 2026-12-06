@@ -1,38 +1,13 @@
-import json
-import math
-from pathlib import Path
-
-INPUT = Path('/input')
-OUTPUT = Path('/output')
-VISIT_LIMIT = 25000
-TARGET_VISITS = 1e5
-MINIMUM_AGE = 4
-ESTABLISHED_AGE = 60
-SPIKE_LIMIT = 1
-DRIFT_THRESHOLDS = ((-0.686, 2), (-0.077, 4), (0.721, 4))
-
-for path in INPUT.glob('*.in'):
-    snapshot = json.loads(path.read_text())
-    scores = {}
-    drifts = [0]
-    for game in snapshot['games']:
-        age = game['days_since_release']
-        history = [math.log(count + 1) for count in game['daily_visits'][-age:]]
-        half = len(history) // 2
-        late = sum(history[-half:])
-        early = sum(history[:half])
-        # Established games estimate the platform's background growth.
-        if age > ESTABLISHED_AGE:
-            drifts.append(late - early)
-        visits = game['visits']
-        if visits >= VISIT_LIMIT or age <= MINIMUM_AGE:
-            continue
-        if any(right - left >= SPIKE_LIMIT for left, right in zip(history, history[1:])):
-            continue
-        favorites = game['favorites']
-        scores[game['id']] = math.log((TARGET_VISITS - visits) ** 2 * (visits + 1) / (favorites + 1)) - (7 * late - 5 * early) / half
-    # Upper median and stable score ordering preserve the input tie order.
-    drift = sorted(drifts)[len(drifts) // 2]
-    count = sum(size for threshold, size in DRIFT_THRESHOLDS if drift > threshold)
-    picks = sorted(scores, key=scores.get)[:count]
-    (OUTPUT / (path.stem + '.out')).write_text(json.dumps(picks))
+import os,json,math
+for p in os.listdir('/input'):
+ s={};d=[0]
+ for g in json.load(open('/input'+'/'+p))['games']:
+  a=g['days_since_release'];v=g['visits'];f=g['favorites']
+  h=[math.log(x+1) for x in g['daily_visits'][-a:]]
+  n=len(h)//2;l=sum(h[-n:]);e=sum(h[:n])
+  if a>60:d.append(l-e)
+  if v<25000 and a>4 and all(y-x<1 for x,y in zip(h,h[1:])):
+   s[g['id']]=math.log((1e5-v)**2*(v+1)/(f+1))-(7*l-5*e)/n
+ m=sorted(d)[len(d)//2]
+ k=2*(m>-.686)+4*(m>-.077)+4*(m>.721)
+ json.dump(sorted(s,key=s.get)[:k],open('/output'+'/'+p[:-3]+'.out','w'))
