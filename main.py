@@ -8,4 +8,4 @@ for N in os.listdir('/input'):
   if t>60:D+=A-B,
   if v<25e3 and t>4 and max(map(float.__sub__,l[1:],l))<1:R[i]=log((1e5-v)**2*-~v/-~f)-(A*7-B*5)/h
  d=sorted(D)[len(D)//2]
- dump(sorted(R,key=R.get)[:(d>-.686)*(2+4*(d>-.077)+4*(d>.721))],open('/output/'+N[:-2]+'out','w'))
+ dump(sorted(R,key=R.get)[:2*(d>-.686)+4*(d>-.077)+4*(d>.721)],open('/output/'+N[:-2]+'out','w'))
